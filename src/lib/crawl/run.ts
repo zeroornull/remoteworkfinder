@@ -3,7 +3,7 @@ import type Database from 'better-sqlite3'
 import type Redis from 'ioredis'
 import { mergeCatalog } from './catalog.ts'
 import { crawl as defaultCrawl, sources as defaultSources } from './crawl.ts'
-import { shanghaiDate } from './text.ts'
+import { shanghaiDate, shanghaiStamp } from './text.ts'
 import { readCatalog, writeCatalog } from '../server/db/catalog.ts'
 import { openDb } from '../server/db/client.ts'
 import { createRedis, redisLock } from '../server/lock.ts'
@@ -100,7 +100,7 @@ export async function runAll(options: RunOptions = {}) {
       return { skipped: true, failures }
     }
     if (db) {
-      const info = db.prepare(`INSERT INTO crawl_runs (started_at, ok) VALUES (?, 0)`).run(new Date().toISOString())
+      const info = db.prepare(`INSERT INTO crawl_runs (started_at, ok) VALUES (?, 0)`).run(shanghaiStamp())
       runId = Number(info.lastInsertRowid)
     }
     if (ownsLock && typeof lock.refresh === 'function') {
@@ -144,7 +144,7 @@ export async function runAll(options: RunOptions = {}) {
       saveProgress()
     }
     progress.current = null
-    const finishedAt = new Date().toISOString()
+    const finishedAt = shanghaiStamp()
     if (lockLost) {
       finishRun(db, runId, 0, failures, finishedAt, progress)
       log('skip lock lost\n')
@@ -166,7 +166,7 @@ export async function runAll(options: RunOptions = {}) {
     return { skipped: false, failures }
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error)
-    finishRun(db, runId, 0, failures.concat([{ name: 'error', message }]), new Date().toISOString(), progress)
+    finishRun(db, runId, 0, failures.concat([{ name: 'error', message }]), shanghaiStamp(), progress)
     throw error
   } finally {
     clearInterval(refreshTimer)

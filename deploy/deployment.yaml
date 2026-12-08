@@ -38,6 +38,8 @@ spec:
           env:
             - name: REDIS_URL
               value: redis://remoteworkfinder-redis.ot-operators.svc.cluster.local:6379
+            - name: TZ
+              value: Asia/Shanghai
           volumeMounts:
             - name: data
               mountPath: /app/data

@@ -1,4 +1,5 @@
 <script>
+  import { shanghaiClock } from '../../lib/crawl/text.ts'
   let { data, form } = $props()
   let runs = $state(data.runs)
   let open = $state(data.open)
@@ -79,8 +80,8 @@
   <thead>
     <tr>
       <th>id</th>
-      <th>started_at</th>
-      <th>finished_at</th>
+      <th>开始</th>
+      <th>结束</th>
       <th>结果</th>
       <th>失败来源</th>
     </tr>
@@ -94,8 +95,8 @@
       {#each runs as run (run.id)}
         <tr>
           <td>{run.id}</td>
-          <td>{run.startedAt}</td>
-          <td>{run.finishedAt ?? ''}</td>
+          <td>{shanghaiClock(run.startedAt)}</td>
+          <td>{shanghaiClock(run.finishedAt)}</td>
           <td>{run.finishedAt ? (run.ok ? '成功' : '失败') : '进行中'}</td>
           <td>{run.failedSources.join('、')}</td>
         </tr>

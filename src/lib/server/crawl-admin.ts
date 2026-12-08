@@ -1,5 +1,6 @@
 import type Database from 'better-sqlite3'
 import { sources } from '../crawl/crawl.ts'
+import { shanghaiStamp } from '../crawl/text.ts'
 import { runAll } from '../crawl/run.ts'
 
 const FRESH_MS = 3 * 60 * 60 * 1000
@@ -97,7 +98,7 @@ function markStale(db: Database.Database, row: RunRow, finishedAt: string) {
 export function requestManualCrawl(db: Database.Database, run: RunAll = runAll, now = Date.now()) {
   const open = db.prepare(`SELECT id, started_at, finished_at, ok, detail FROM crawl_runs WHERE finished_at IS NULL`).all() as RunRow[]
   if (open.some((row) => isFresh(row.started_at, now))) return { status: 409 as const }
-  const finishedAt = new Date(now).toISOString()
+  const finishedAt = shanghaiStamp(new Date(now))
   for (const row of open) markStale(db, row, finishedAt)
   void Promise.resolve()
     .then(() => run())

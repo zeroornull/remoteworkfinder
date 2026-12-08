@@ -23,22 +23,59 @@ export function plain(html) {
     .trim())
 }
 
+const SHANGHAI = {
+  timeZone: 'Asia/Shanghai',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+}
+
+function shanghaiParts(now) {
+  const parts = new Intl.DateTimeFormat('en-US', SHANGHAI).formatToParts(now)
+  const pick = (type) => parts.find((part) => part.type === type).value
+  return {
+    year: pick('year'),
+    month: pick('month'),
+    day: pick('day'),
+    hour: pick('hour'),
+    minute: pick('minute'),
+    second: pick('second'),
+  }
+}
+
+export function shanghaiStamp(now = new Date()) {
+  const part = shanghaiParts(now)
+  return `${part.year}-${part.month}-${part.day}T${part.hour}:${part.minute}:${part.second}+08:00`
+}
+
+export function shanghaiDate(now = new Date()) {
+  return shanghaiStamp(now).slice(0, 10)
+}
+
+export function shanghaiClock(value) {
+  if (value == null || String(value).trim() === '') return ''
+  const parsed = Date.parse(value)
+  if (!Number.isFinite(parsed)) return ''
+  const part = shanghaiParts(new Date(parsed))
+  return `${part.year}-${part.month}-${part.day} ${part.hour}:${part.minute}:${part.second}`
+}
+
 export function dateOnly(value) {
   if (value == null || value === '') return null
   if (typeof value === 'number') {
     const ms = value < 1e12 ? value * 1000 : value
     const date = new Date(ms)
-    return Number.isNaN(date.getTime()) ? null : date.toISOString().slice(0, 10)
+    return Number.isNaN(date.getTime()) ? null : shanghaiDate(date)
   }
   const text = String(value).trim()
-  if (/^\d{4}-\d{2}-\d{2}/.test(text)) return text.slice(0, 10)
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text
   const parsed = Date.parse(text)
   if (!Number.isFinite(parsed)) return null
-  return new Date(parsed).toISOString().slice(0, 10)
-}
-
-export function shanghaiDate(now = new Date()) {
-  return new Date(now.getTime() + 8 * 3600000).toISOString().slice(0, 10)
+  return shanghaiDate(new Date(parsed))
 }
 
 export function daysBetween(earlier, later) {
