@@ -17,7 +17,7 @@
 
 <header>
   <div class="wrap bar">
-    <a class="logo" href="/"><i></i>remoteworkfinder</a>
+    <a class="logo" href="/"><img src="/favicon.svg" width="20" height="20" alt="" />remoteworkfinder</a>
     <nav aria-label="目录">
       <a href={catalogHref('')} aria-current={data.catalog === '' ? 'page' : undefined}>全部</a>
       <a href={catalogHref('jobs')} aria-current={data.catalog === 'jobs' ? 'page' : undefined}>海外远程</a>
@@ -158,12 +158,12 @@
     letter-spacing: 0.02em;
   }
 
-  .logo i {
-    width: 10px;
-    height: 10px;
-    border-radius: 2px;
-    background: var(--accent);
-    display: inline-block;
+  .logo img {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    flex-shrink: 0;
+    display: block;
   }
 
   .bar nav {
