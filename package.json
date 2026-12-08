@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Public job catalog crawler. IDs and pay rules are checked against saved wujiework samples.",
+  "description": "远程工作目录。站点：https://remotework.173114.xyz",
   "imports": {
     "#lib": "./src/lib",
     "#lib/*": "./src/lib/*"
