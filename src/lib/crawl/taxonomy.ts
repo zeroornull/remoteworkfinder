@@ -20,3 +20,18 @@ export function categorize(title, sourceCategory = '') {
   }
   return null
 }
+
+export const CATEGORY_SLUGS = /** @type {string[]} */ (RULES.map(([slug]) => slug))
+
+export const CATEGORY_LABELS = {
+  ai_data: 'AI 训练与标注',
+  video: '剪辑',
+  design: '设计',
+  writing: '写作',
+  translation: '翻译',
+  tutoring: '教学辅导',
+  support: '客服助理',
+  data_entry: '数据录入',
+  marketing: '运营营销',
+  dev: '编程',
+}

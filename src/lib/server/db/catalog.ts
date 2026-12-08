@@ -1,6 +1,7 @@
 import { access } from 'node:fs/promises'
 import type Database from 'better-sqlite3'
 import { CATALOG_PATH, loadCatalog } from '../../crawl/catalog.ts'
+import { CATEGORY_SLUGS } from '../../crawl/taxonomy.ts'
 
 const COLUMNS = [
   'id',
@@ -216,12 +217,49 @@ export async function readCatalog(db: Database.Database): Promise<Catalog> {
   return readRows(db)
 }
 
-export function queryRecords(db: Database.Database, input: { q: string, catalog: string }): ListedRecord[] {
+const CATEGORY_SLUG_SET = new Set<string>(CATEGORY_SLUGS.filter((slug): slug is string => typeof slug === 'string'))
+
+function validCategorySlugs(values: string[]): string[] {
+  const seen = new Set<string>()
+  const slugs: string[] = []
+  for (const value of values) {
+    const slug = value.trim()
+    if (!CATEGORY_SLUG_SET.has(slug) || seen.has(slug)) continue
+    seen.add(slug)
+    slugs.push(slug)
+  }
+  return slugs
+}
+
+function listedFrom(row: RecordRow): ListedRecord {
+  return {
+    id: row.id,
+    title: row.title,
+    company: row.company,
+    source: row.source,
+    catalog: row.catalog,
+    location: row.location,
+    publishedAt: row.published_at,
+    url: row.url,
+  }
+}
+
+const LIST_ORDER = 'ORDER BY published_at IS NULL, published_at DESC, id ASC'
+
+export function queryRecords(db: Database.Database, input: { q: string, catalog: string, category?: string }): ListedRecord[] {
   const where: string[] = []
   const params: string[] = []
   if (input.catalog === 'jobs' || input.catalog === 'domestic') {
     where.push('catalog = ?')
     params.push(input.catalog)
+  }
+  if (input.category) {
+    const slugs = validCategorySlugs(input.category.split(','))
+    if (slugs.length === 0) where.push('1 = 0')
+    else {
+      where.push(`category IN (${slugs.map(() => '?').join(', ')})`)
+      params.push(...slugs)
+    }
   }
   if (input.q) {
     where.push("(lower(title) LIKE '%' || lower(?) || '%' ESCAPE '\\' OR lower(coalesce(company,'')) LIKE '%' || lower(?) || '%' ESCAPE '\\')")
@@ -232,18 +270,36 @@ export function queryRecords(db: Database.Database, input: { q: string, catalog:
     SELECT id, title, company, source, catalog, location, published_at, url
     FROM records
     ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
-    ORDER BY published_at IS NULL, published_at DESC, id ASC
+    ${LIST_ORDER}
     LIMIT 200
   `
-  const found = db.prepare<string[], RecordRow>(sql).all(...params)
-  return found.map((row) => ({
-    id: row.id,
-    title: row.title,
-    company: row.company,
-    source: row.source,
-    catalog: row.catalog,
-    location: row.location,
-    publishedAt: row.published_at,
-    url: row.url,
-  }))
+  return db.prepare<string[], RecordRow>(sql).all(...params).map(listedFrom)
+}
+
+export function listGuideJobs(
+  db: Database.Database,
+  input: { categories: string[], catalog: string, limit: number },
+): { rows: ListedRecord[], total: number } {
+  if (input.catalog !== 'jobs' && input.catalog !== 'domestic') return { rows: [], total: 0 }
+  const slugs = validCategorySlugs(input.categories ?? [])
+  if (slugs.length === 0) return { rows: [], total: 0 }
+  const where = `catalog = ? AND category IN (${slugs.map(() => '?').join(', ')})`
+  const params = [input.catalog, ...slugs]
+  const counted = db.prepare<string[], { c: number }>(`SELECT COUNT(*) AS c FROM records WHERE ${where}`).get(...params)
+  const total = counted?.c ?? 0
+  const limit = Number.isFinite(input.limit) && input.limit > 0 ? Math.min(50, Math.floor(input.limit)) : 0
+  if (limit <= 0) return { rows: [], total }
+  const found = db.prepare<Array<string | number>, RecordRow>(`
+    SELECT id, title, company, source, catalog, location, published_at, url
+    FROM records
+    WHERE ${where}
+    ${LIST_ORDER}
+    LIMIT ?
+  `).all(...params, limit)
+  return { rows: found.map(listedFrom), total }
+}
+
+export function catalogUpdatedAt(db: Database.Database): string | null {
+  const meta = db.prepare<[], { value: string | null }>(`SELECT value FROM meta WHERE key = 'updated_at'`).get()
+  return meta?.value ?? null
 }

@@ -1,5 +1,6 @@
 <script>
   import FavButton from '#lib/FavButton.svelte'
+  import { CATEGORY_LABELS } from '#lib/crawl/taxonomy.ts'
   import { httpUrl } from '#lib/safe-url.ts'
 
   let { data } = $props()
@@ -9,23 +10,23 @@
     return company.trim()
   }
 
-  function catalogHref(catalog) {
-    const q = encodeURIComponent(data.q ?? '')
-    return catalog ? `?q=${q}&catalog=${catalog}` : `?q=${q}&catalog=`
+  function clearCategoryHref() {
+    const params = new URLSearchParams()
+    if (data.q) params.set('q', data.q)
+    if (data.catalog) params.set('catalog', data.catalog)
+    const qs = params.toString()
+    return qs ? `/?${qs}` : '/'
   }
+
+  const categoryLabels = $derived(
+    (data.category || '')
+      .split(',')
+      .filter(Boolean)
+      .map((slug) => CATEGORY_LABELS[slug])
+      .filter(Boolean),
+  )
 </script>
 
-<header>
-  <div class="wrap bar">
-    <a class="logo" href="/"><img src="/favicon.svg" width="20" height="20" alt="" />remoteworkfinder</a>
-    <nav aria-label="目录">
-      <a href={catalogHref('')} aria-current={data.catalog === '' ? 'page' : undefined}>全部</a>
-      <a href={catalogHref('jobs')} aria-current={data.catalog === 'jobs' ? 'page' : undefined}>海外远程</a>
-      <a href={catalogHref('domestic')} aria-current={data.catalog === 'domestic' ? 'page' : undefined}>国内远程</a>
-      <a href="/admin">管理</a>
-    </nav>
-  </div>
-</header>
 
 <main class="wrap">
   <h1>职位目录</h1>
@@ -38,7 +39,14 @@
       <option value="jobs" selected={data.catalog === 'jobs'}>海外远程</option>
       <option value="domestic" selected={data.catalog === 'domestic'}>国内远程</option>
     </select>
+    {#if data.category}
+      <input type="hidden" name="category" value={data.category} />
+    {/if}
     <button type="submit">筛选</button>
+    {#if categoryLabels.length > 0}
+      <span>{categoryLabels.join('、')}</span>
+      <a href={clearCategoryHref()}>清除工种</a>
+    {/if}
     {#if data.rows.length > 0}
       <span class="num">{data.rows.length} 条</span>
     {/if}
@@ -70,137 +78,6 @@
 </main>
 
 <style>
-  :global(html) {
-    --bg: #ffffff;
-    --bg-soft: #f5f7f6;
-    --line: #e4e9e7;
-    --fg: #1b2420;
-    --fg-2: #56625d;
-    --fg-3: #8b9792;
-    --accent: #17795e;
-    --accent-fg: #ffffff;
-    --font: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Hiragino Sans GB", system-ui, sans-serif;
-    color-scheme: light;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    :global(html) {
-      --bg: #121715;
-      --bg-soft: #1a211e;
-      --line: #29322e;
-      --fg: #e6ece9;
-      --fg-2: #a7b3ae;
-      --fg-3: #76837d;
-      --accent: #4cbf98;
-      --accent-fg: #0d1a15;
-      color-scheme: dark;
-    }
-  }
-
-  :global(*) { box-sizing: border-box; }
-
-  :global(body) {
-    margin: 0;
-    background: var(--bg);
-    color: var(--fg);
-    font-family: var(--font);
-    font-size: 16px;
-    line-height: 1.6;
-    -webkit-font-smoothing: antialiased;
-  }
-
-  :global(:focus-visible) {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-    border-radius: 4px;
-  }
-
-  a { color: var(--accent); text-decoration: none; }
-  a:hover { text-decoration: underline; }
-
-  .wrap {
-    max-width: 1040px;
-    margin: 0 auto;
-    padding-left: max(16px, env(safe-area-inset-left, 0px));
-    padding-right: max(16px, env(safe-area-inset-right, 0px));
-  }
-
-  header {
-    position: sticky;
-    top: 0;
-    z-index: 5;
-    background: var(--bg);
-    border-bottom: 1px solid var(--line);
-  }
-
-  .bar {
-    display: flex;
-    align-items: center;
-    gap: 24px;
-    min-height: 64px;
-    flex-wrap: wrap;
-  }
-
-  .logo {
-    font-weight: 700;
-    font-size: 20px;
-    color: var(--fg);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .logo:hover { text-decoration: none; }
-
-  .logo .en {
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--fg-3);
-    letter-spacing: 0.02em;
-  }
-
-  .logo img {
-    width: 20px;
-    height: 20px;
-    border-radius: 4px;
-    flex-shrink: 0;
-    display: block;
-  }
-
-  .bar nav {
-    display: flex;
-    gap: 4px;
-    margin-left: auto;
-  }
-
-  .bar nav a {
-    padding: 8px 14px;
-    border-radius: 6px;
-    color: var(--fg-2);
-    font-size: 17px;
-    white-space: nowrap;
-  }
-
-  .bar nav a:hover {
-    color: var(--fg);
-    background: var(--bg-soft);
-    text-decoration: none;
-  }
-
-  .bar nav a[aria-current='page'] {
-    color: var(--accent);
-    font-weight: 600;
-  }
-
-  main { padding-block: 24px 8px; }
-
-  h1 {
-    font-size: 30px;
-    line-height: 1.35;
-    margin: 0 0 6px;
-    text-wrap: balance;
-    font-weight: 600;
-  }
 
   .intro {
     font-size: 16px;
@@ -336,10 +213,6 @@
     h1 { font-size: 24px; }
     .title { font-size: 16px; }
     .orig, .meta { font-size: 13px; }
-    .bar { gap: 0; padding-top: 8px; }
-    .logo { width: 100%; padding: 4px 0; }
-    .bar nav { margin-left: -12px; width: calc(100% + 12px); }
-    .bar nav a { flex: 1; padding: 10px 4px; text-align: center; }
     .listtools input { flex-basis: 100%; }
   }
 </style>
