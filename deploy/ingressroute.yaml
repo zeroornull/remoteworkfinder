@@ -1,0 +1,33 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: remoteworkfinder-173114
+  namespace: dev
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - kind: Rule
+      match: Host(`remotework.173114.xyz`)
+      services:
+        - name: remoteworkfinder
+          port: 80
+  tls:
+    secretName: wildcard-173114-xyz
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: remoteworkfinder-tuotuo
+  namespace: dev
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - kind: Rule
+      match: Host(`remotework.tuotuo.de`)
+      services:
+        - name: remoteworkfinder
+          port: 80
+  tls:
+    secretName: wildcard-tuotuo-de

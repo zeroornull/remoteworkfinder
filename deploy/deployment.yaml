@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: remoteworkfinder
+  namespace: dev
+  labels:
+    app: remoteworkfinder
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: remoteworkfinder
+  template:
+    metadata:
+      labels:
+        app: remoteworkfinder
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - dev-eu-k3sa-05-de-oracle-arm-4c24g-frankfurt
+                  - key: kubernetes.io/arch
+                    operator: In
+                    values:
+                      - arm64
+      containers:
+        - name: remoteworkfinder
+          image: ghcr.io/zeroornull/remoteworkfinder:latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: REDIS_URL
+              value: redis://remoteworkfinder-redis.ot-operators.svc.cluster.local:6379
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: remoteworkfinder-data

@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: remoteworkfinder
+  namespace: dev
+  labels:
+    app: remoteworkfinder
+spec:
+  type: ClusterIP
+  selector:
+    app: remoteworkfinder
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
