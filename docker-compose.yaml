@@ -4,7 +4,7 @@ services:
     ports:
       - "6379:6379"
   app:
-    build: .
+    image: ghcr.io/zeroornull/remoteworkfinder:latest
     ports:
       - "3000:3000"
     environment:

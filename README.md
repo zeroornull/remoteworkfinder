@@ -16,10 +16,10 @@
 docker compose up -d redis
 ```
 
-站点和 Redis 一起起。SQLite 放在当前目录的 `data/`，对应容器里的 `/app/data`。
+站点和 Redis 一起起，应用用已发布的镜像 `ghcr.io/zeroornull/remoteworkfinder:latest`。SQLite 放在当前目录的 `data/`，对应容器里的 `/app/data`。镜像如果是私有的，先 `docker login ghcr.io`。
 
 ```bash
-docker compose up --build
+docker compose up -d
 ```
 
 浏览器打开 http://localhost:3000 。
