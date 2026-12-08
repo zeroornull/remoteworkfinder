@@ -1,12 +1,12 @@
 <script>
   import '../lib/site.css'
-  import { page } from '$app/stores'
+  import { page } from '$app/state'
 
   let { children } = $props()
 
-  const path = $derived($page.url.pathname)
-  const catalog = $derived($page.url.searchParams.get('catalog') ?? '')
-  const category = $derived($page.url.searchParams.get('category') ?? '')
+  const path = $derived(page.url.pathname)
+  const catalog = $derived(page.url.searchParams.get('catalog') ?? '')
+  const category = $derived(page.url.searchParams.get('category') ?? '')
   const home = $derived(path === '/')
   const guidesOn = $derived(path.startsWith('/guides') || path.startsWith('/payments'))
 
