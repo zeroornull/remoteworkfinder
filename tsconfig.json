@@ -1,0 +1,9 @@
+{
+  "extends": "$app/tsconfig",
+  "compilerOptions": {
+    "strict": false,
+    "checkJs": false,
+    "types": ["$app/types", "node"]
+  },
+  "include": ["src/**/*.ts", "src/**/*.svelte", "src/**/*.js", "vite.config.ts"]
+}

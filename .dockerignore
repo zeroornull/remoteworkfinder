@@ -1,0 +1,9 @@
+node_modules
+.svelte-kit
+build
+data
+evidence
+.git
+.github
+Dockerfile
+.dockerignore

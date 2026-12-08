@@ -1,0 +1,39 @@
+{
+  "name": "remoteworkfinder",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Public job catalog crawler. IDs and pay rules are checked against saved wujiework samples.",
+  "imports": {
+    "#lib": "./src/lib",
+    "#lib/*": "./src/lib/*"
+  },
+  "scripts": {
+    "test": "node --experimental-strip-types --test",
+    "crawl": "node --experimental-strip-types src/cli.ts",
+    "dev": "vite dev",
+    "build": "vite build",
+    "start": "node build/index.js",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "bullmq": "^5.81.6",
+    "drizzle-orm": "^0.45.4",
+    "ioredis": "^5.11.1"
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-node": "^6.0.6",
+    "@sveltejs/kit": "^3.5.0",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^26.6.11",
+    "svelte": "^5.60.2",
+    "svelte-check": "^4.7.9",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.1"
+  }
+}
