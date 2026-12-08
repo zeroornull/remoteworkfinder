@@ -22,6 +22,7 @@
       <a href={catalogHref('')} aria-current={data.catalog === '' ? 'page' : undefined}>全部</a>
       <a href={catalogHref('jobs')} aria-current={data.catalog === 'jobs' ? 'page' : undefined}>海外远程</a>
       <a href={catalogHref('domestic')} aria-current={data.catalog === 'domestic' ? 'page' : undefined}>国内远程</a>
+      <a href="/admin">管理</a>
     </nav>
   </div>
 </header>

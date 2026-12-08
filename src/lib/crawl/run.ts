@@ -10,6 +10,10 @@ import { createRedis, redisLock } from '../server/lock.ts'
 
 type Failure = { name: string, message: string }
 
+type Step = { name: string, ok: boolean, message: string }
+
+type Progress = { total: number, current: string | null, steps: Step[] }
+
 type CatalogShape = {
   updatedAt: string | null
   records: Record<string, { id?: string, lastSeen?: string | null } & Record<string, unknown>>
@@ -46,10 +50,16 @@ function ratesFromEnv() {
   return data
 }
 
-function finishRun(db: Database.Database | null, runId: number | null, ok: number, failures: Failure[], finishedAt: string) {
+function finishRun(db: Database.Database | null, runId: number | null, ok: number, failures: Failure[], finishedAt: string, progress: Progress) {
   if (!db || runId == null) return
+  progress.current = null
   db.prepare(`UPDATE crawl_runs SET finished_at = ?, ok = ?, detail = ? WHERE id = ?`)
-    .run(finishedAt, ok, JSON.stringify(failures), runId)
+    .run(finishedAt, ok, JSON.stringify({
+      total: progress.total,
+      current: null,
+      steps: progress.steps,
+      failures,
+    }), runId)
 }
 
 export async function runAll(options: RunOptions = {}) {
@@ -77,6 +87,7 @@ export async function runAll(options: RunOptions = {}) {
   const failures: Failure[] = []
   let lockLost = false
   const ownsLock = options.lock == null
+  const progress: Progress = { total: 0, current: null, steps: [] }
   try {
     let lock = options.lock
     if (lock == null) {
@@ -104,28 +115,43 @@ export async function runAll(options: RunOptions = {}) {
       refreshTimer.unref()
     }
     const names = Object.keys(sourceMap)
+    progress.total = names.length
+    const saveProgress = () => {
+      if (!db || runId == null) return
+      db.prepare(`UPDATE crawl_runs SET detail = ? WHERE id = ?`).run(JSON.stringify({
+        total: progress.total,
+        current: progress.current,
+        steps: progress.steps,
+      }), runId)
+    }
     let catalog = await read()
     for (const name of names) {
       if (lockLost) break
+      progress.current = name
+      saveProgress()
       try {
         const result = await crawl(name, { today, rates, limit: Infinity })
         catalog = mergeCatalog(catalog, result.kept, today)
         const counts = result.counts
         log(`${name} scanned=${counts.scanned} kept=${counts.kept} rejected=${counts.rejected}\n`)
+        progress.steps.push({ name, ok: true, message: '' })
       } catch (error: unknown) {
         const message = error instanceof Error ? error.message : String(error)
         failures.push({ name, message })
+        progress.steps.push({ name, ok: false, message })
         log(`${name} failed=${message}\n`)
       }
+      saveProgress()
     }
+    progress.current = null
     const finishedAt = new Date().toISOString()
     if (lockLost) {
-      finishRun(db, runId, 0, failures, finishedAt)
+      finishRun(db, runId, 0, failures, finishedAt, progress)
       log('skip lock lost\n')
       return { skipped: true, failures }
     }
     if (failures.length === names.length) {
-      finishRun(db, runId, 0, failures, finishedAt)
+      finishRun(db, runId, 0, failures, finishedAt, progress)
       return { skipped: false, failures }
     }
     await write(catalog)
@@ -135,12 +161,12 @@ export async function runAll(options: RunOptions = {}) {
         ON CONFLICT(key) DO UPDATE SET value = excluded.value
       `).run(finishedAt)
     }
-    finishRun(db, runId, 1, failures, finishedAt)
+    finishRun(db, runId, 1, failures, finishedAt, progress)
     log(`catalog records=${Object.keys(catalog.records).length}\n`)
     return { skipped: false, failures }
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error)
-    finishRun(db, runId, 0, failures.concat([{ name: 'error', message }]), new Date().toISOString())
+    finishRun(db, runId, 0, failures.concat([{ name: 'error', message }]), new Date().toISOString(), progress)
     throw error
   } finally {
     clearInterval(refreshTimer)
